@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """
-Bottle text extractor using Claude Vision API.
+Beer text extractor using Claude Vision API.
 
-Extracts and structures all visible text from bottle label images.
+Extracts and structures all visible text from bottle label images and
+handwritten notes related to beer production (especially lambic and
+spontaneous fermentation styles).
 Supports local image files and URLs.
 
 Usage:
@@ -41,13 +43,13 @@ def load_image_as_base64(image_path: str) -> tuple[str, str]:
 
 def extract_text_from_bottle(image_source: str) -> str:
     """
-    Extract all visible text from a bottle label image.
+    Extract all visible text from a bottle label or beer-related handwritten notes.
 
     Args:
-        image_source: Local file path or HTTP(S) URL to the bottle image.
+        image_source: Local file path or HTTP(S) URL to the image.
 
     Returns:
-        Structured text extracted from the bottle label.
+        Structured text extracted from the image.
     """
     client = anthropic.Anthropic()
 
@@ -73,17 +75,27 @@ def extract_text_from_bottle(image_source: str) -> str:
         }
 
     prompt = (
-        "You are an expert at reading and transcribing text from product labels and bottles. "
-        "Please extract ALL visible text from this bottle label image. "
+        "You are an expert at reading and transcribing text from beer bottle labels and "
+        "handwritten notes about beer production, with deep knowledge of craft beer styles "
+        "including lambic, gueuze, kriek, faro, and other spontaneous fermentation beers. "
+        "You are familiar with brewing terminology in Portuguese, English, French, and Dutch.\n\n"
+        "Please extract ALL visible text from this image. It may be a bottle label OR "
+        "handwritten notes about beer production (fermentation, ingredients, processes, etc.).\n\n"
+        "Key lambic/spontaneous fermentation terms to watch for: fermentação espontânea, "
+        "leveduras selvagens, Brettanomyces, Pediococcus, Lactobacillus, coolship/koelschip, "
+        "turbid mash, aged hops, lúpulo envelhecido, maturação, mistura de lotes, "
+        "sem interferências humanas, ambiente, transformar.\n\n"
         "Preserve the original languages and structure. "
-        "Organize the output clearly with sections if the label has distinct areas "
-        "(e.g., brand name, product name, description, ingredients, contact info). "
-        "Do not omit any text, even partially visible text — mark uncertain parts with [?]."
+        "For bottle labels, organize by sections (brand, product name, style, description, "
+        "ABV, ingredients, producer info). "
+        "For handwritten notes, transcribe line by line preserving bullet points and arrows. "
+        "Mark uncertain or illegible parts with [?]. "
+        "Never omit text, even if partially visible."
     )
 
     with client.messages.stream(
         model="claude-opus-4-6",
-        max_tokens=2048,
+        max_tokens=4096,
         thinking={"type": "adaptive"},
         messages=[
             {
@@ -113,7 +125,7 @@ def main():
 
     image_source = sys.argv[1]
 
-    print(f"Extracting text from: {image_source}\n")
+    print(f"Extracting beer-related text from: {image_source}\n")
     print("=" * 60)
 
     extracted = extract_text_from_bottle(image_source)
