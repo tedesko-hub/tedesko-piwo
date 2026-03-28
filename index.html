@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Confece 19 — Beer Tracker</title>
+  <style>
+    :root {
+      --bg: #1a1208;
+      --surface: #2a1e0e;
+      --surface2: #3a2a14;
+      --border: #5a3e1c;
+      --amber: #f59e0b;
+      --amber-light: #fbbf24;
+      --amber-dark: #b45309;
+      --green: #16a34a;
+      --green-light: #22c55e;
+      --blue: #3b82f6;
+      --red: #ef4444;
+      --text: #fef3c7;
+      --text-muted: #a78651;
+      --text-dim: #6b5c3e;
+      --want: #7c3aed;
+      --want-light: #a855f7;
+      --tried: #059669;
+      --tried-light: #10b981;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #2a1500 0%, #1a0d00 100%);
+      border-bottom: 2px solid var(--amber-dark);
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+
+    .header-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--amber);
+      letter-spacing: -0.5px;
+    }
+
+    header h1 span { color: var(--text); }
+
+    .stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 14px;
+    }
+
+    .stat-num {
+      font-size: 1.3rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+
+    .stat.tried .stat-num { color: var(--tried-light); }
+    .stat.want .stat-num { color: var(--want-light); }
+    .stat.total .stat-num { color: var(--amber); }
+
+    .main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .search-wrap {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-wrap input:focus { border-color: var(--amber); }
+    .search-wrap input::placeholder { color: var(--text-dim); }
+
+    .filter-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .filter-btn:hover { border-color: var(--amber); color: var(--amber); }
+    .filter-btn.active { background: var(--amber-dark); border-color: var(--amber); color: var(--text); font-weight: 600; }
+    .filter-btn.active.f-want { background: var(--want); border-color: var(--want-light); }
+    .filter-btn.active.f-tried { background: var(--tried); border-color: var(--tried-light); }
+
+    .categories {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .cat-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cat-btn:hover { border-color: var(--amber); color: var(--amber); }
+    .cat-btn.active {
+      background: var(--surface2);
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--amber);
+      margin: 24px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .section-title .count {
+      font-size: 0.75rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 10px;
+      padding: 1px 8px;
+      font-weight: 500;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .beer-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .beer-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--border);
+      transition: background 0.2s;
+    }
+
+    .beer-card.is-tried::before { background: var(--tried); }
+    .beer-card.is-want::before { background: var(--want); }
+    .beer-card.is-tried.is-want::before { background: linear-gradient(90deg, var(--want), var(--tried)); }
+
+    .beer-card:hover {
+      border-color: var(--amber-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .beer-name {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .beer-style {
+      font-size: 0.78rem;
+      color: var(--amber);
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .beer-brewery {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+    }
+
+    .beer-desc {
+      font-size: 0.73rem;
+      color: var(--text-dim);
+      font-style: italic;
+      line-height: 1.4;
+    }
+
+    .beer-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .btn-want, .btn-tried {
+      flex: 1;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .btn-want {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .btn-want:hover { border-color: var(--want-light); color: var(--want-light); }
+
+    .btn-want.active {
+      background: rgba(124, 58, 237, 0.2);
+      border-color: var(--want);
+      color: var(--want-light);
+    }
+
+    .btn-tried {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .btn-tried:hover { border-color: var(--tried-light); color: var(--tried-light); }
+
+    .btn-tried.active {
+      background: rgba(5, 150, 105, 0.2);
+      border-color: var(--tried);
+      color: var(--tried-light);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-dim);
+    }
+
+    .empty-state .emoji { font-size: 3rem; margin-bottom: 12px; }
+
+    .sem-alcool-badge {
+      display: inline-block;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #f87171;
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      vertical-align: middle;
+      margin-left: 4px;
+    }
+
+    @media (max-width: 600px) {
+      header h1 { font-size: 1.1rem; }
+      .grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 400px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-title">
+      <span style="font-size:1.8rem">🍺</span>
+      <h1>Confece<span>19</span> — Beer Tracker</h1>
+    </div>
+    <div class="stats">
+      <div class="stat total">
+        <div class="stat-num" id="total-count">0</div>
+        <div class="stat-label">Total</div>
+      </div>
+      <div class="stat want">
+        <div class="stat-num" id="want-count">0</div>
+        <div class="stat-label">Quero</div>
+      </div>
+      <div class="stat tried">
+        <div class="stat-num" id="tried-count">0</div>
+        <div class="stat-label">Tomei</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="main">
+  <div class="controls">
+    <div class="search-wrap">
+      <input type="text" id="search" placeholder="Buscar cerveja ou cervejaria..." />
+    </div>
+    <div class="filter-btns">
+      <button class="filter-btn active" data-filter="all">Todas</button>
+      <button class="filter-btn f-want" data-filter="want">⭐ Quero tomar</button>
+      <button class="filter-btn f-tried" data-filter="tried">✅ Já tomei</button>
+    </div>
+  </div>
+
+  <div class="categories" id="cat-tabs"></div>
+
+  <div id="beer-list"></div>
+</div>
+
+<script>
+const BEERS = [
+  // ── IPA & Hoppy ──────────────────────────────────────────────────────────
+  { id: 1,  cat: "ipa",     brewery: "Tempus",          name: "Hop Lager",                          style: "Hop Lager" },
+  { id: 2,  cat: "ipa",     brewery: "Therezópolis",    name: "Session IPA",                        style: "Session IPA" },
+  { id: 3,  cat: "ipa",     brewery: "Uaimii",          name: "Orai por Nós",                       style: "Double IPA" },
+  { id: 4,  cat: "ipa",     brewery: "Verace",          name: "Rapsódia",                           style: "Double New England IPA" },
+  { id: 5,  cat: "ipa",     brewery: "Verace",          name: "Disturbed",                          style: "Double West Coast IPA" },
+  { id: 6,  cat: "ipa",     brewery: "Vorlauf",         name: "IPA",                                style: "IPA" },
+  { id: 7,  cat: "ipa",     brewery: "Walnut",          name: "Session IPA",                        style: "Session IPA" },
+  { id: 8,  cat: "ipa",     brewery: "Walnut",          name: "Red IPA",                            style: "Red IPA" },
+  { id: 9,  cat: "ipa",     brewery: "Wienbier",        name: "Session IPA",                        style: "Session IPA" },
+  { id: 10, cat: "ipa",     brewery: "Prussia Bier",    name: "Projeto Sucão n°3",                  style: "Citrus IPA" },
+  { id: 11, cat: "ipa",     brewery: "Salvador Brewing",name: "Lugar de mulher é onde ela quiser",  style: "Double NEIPA" },
+  { id: 12, cat: "ipa",     brewery: "Stardust",        name: "NEIPA Hazy",                         style: "NEIPA Hazy" },
+  { id: 13, cat: "ipa",     brewery: "São Sebastião",   name: "Session Hazy com terpenos",          style: "Session Hazy IPA" },
+  { id: 14, cat: "ipa",     brewery: "Stadt Jever",     name: "IPA",                                style: "IPA" },
+  { id: 15, cat: "ipa",     brewery: "Mythic",          name: "Session IPA",                        style: "Session IPA" },
+  { id: 16, cat: "ipa",     brewery: "Mythic",          name: "Ginger IPA",                         style: "Ginger IPA" },
+  { id: 17, cat: "ipa",     brewery: "Mythic",          name: "Red IPA",                            style: "Red IPA" },
+  { id: 18, cat: "ipa",     brewery: "Octopus Greenhouse", name: "Double IPA Octopus",              style: "Double IPA" },
+  { id: 19, cat: "ipa",     brewery: "Greenhouse",      name: "Sativa",                             style: "New England IPA com terpenos" },
+  { id: 20, cat: "ipa",     brewery: "Hankzbier",       name: "Mosaic Feelings",                    style: "Hazy IPA" },
+  { id: 21, cat: "ipa",     brewery: "Hoog Bier",       name: "American IPA",                       style: "American IPA" },
+  { id: 22, cat: "ipa",     brewery: "Hoog Bier",       name: "Session IPA",                        style: "Session IPA" },
+  { id: 23, cat: "ipa",     brewery: "Hopmakers",       name: "Session NEIPA de frutas vermelhas",  style: "Session NEIPA" },
+  { id: 24, cat: "ipa",     brewery: "Lagunitas",       name: "Lagunitas Day Time",                 style: "Session IPA" },
+  { id: 25, cat: "ipa",     brewery: "Lagunitas",       name: "Lagunitas IPA",                      style: "IPA" },
+  { id: 26, cat: "ipa",     brewery: "Faca Cervejaria", name: "Surdo que ouve",                     style: "Thiol India Pale Lager" },
+  { id: 27, cat: "ipa",     brewery: "Fathach",         name: "IPA",                                style: "IPA" },
+  { id: 28, cat: "ipa",     brewery: "Fathach",         name: "Lemon Haze",                         style: "Hazy IPA" },
+  { id: 29, cat: "ipa",     brewery: "FestivalISO",     name: "Juicy IPA",                          style: "Juicy IPA" },
+  { id: 30, cat: "ipa",     brewery: "Gavioli",         name: "IPA",                                style: "IPA" },
+  { id: 31, cat: "ipa",     brewery: "Gavioli",         name: "NEIPA",                              style: "NEIPA" },
+  { id: 32, cat: "ipa",     brewery: "Germânia",        name: "IPA",                                style: "IPA" },
+  { id: 33, cat: "ipa",     brewery: "Eisenbahn",       name: "IPA",                                style: "IPA" },
+  { id: 34, cat: "ipa",     brewery: "Eisenbahn",       name: "Session IPA",                        style: "Session IPA" },
+  { id: 35, cat: "ipa",     brewery: "Krug Bier",       name: "Rancor",                             style: "IPA" },
+
+  // ── Lager & Pilsen ───────────────────────────────────────────────────────
+  { id: 36, cat: "lager",   brewery: "Vorlauf",         name: "Pilsen",                             style: "Pilsen" },
+  { id: 37, cat: "lager",   brewery: "Wienbier",        name: "Pilsen",                             style: "Pilsen" },
+  { id: 38, cat: "lager",   brewery: "Prussia Bier",    name: "Saiko",                              style: "Japanese Rice Lager" },
+  { id: 39, cat: "lager",   brewery: "Slod",            name: "German Pilsen",                      style: "German Pilsen" },
+  { id: 40, cat: "lager",   brewery: "Sol Zero",        name: "Sol Lager",                          style: "International Lager" },
+  { id: 41, cat: "lager",   brewery: "Mythic",          name: "Boston Lager",                       style: "Vienna Lager" },
+  { id: 42, cat: "lager",   brewery: "Praya",           name: "Praya Lager",                        style: "Lager (sem glúten)" },
+  { id: 43, cat: "lager",   brewery: "Hairo's",         name: "Betim Lager",                        style: "International Lager" },
+  { id: 44, cat: "lager",   brewery: "Krug Bier",       name: "German Pils",                        style: "German Pilsner" },
+  { id: 45, cat: "lager",   brewery: "Eisenbahn",       name: "Pilsen",                             style: "Pilsen" },
+  { id: 46, cat: "lager",   brewery: "Eisenbahn",       name: "Unfiltered",                         style: "Pilsen não filtrada" },
+  { id: 47, cat: "lager",   brewery: "Götter",          name: "Dark Lager",                         style: "Dark Lager" },
+  { id: 48, cat: "lager",   brewery: "Götter",          name: "Amber Lager",                        style: "Amber Lager" },
+  { id: 49, cat: "lager",   brewery: "Hoog Bier",       name: "Amber Lager",                        style: "Amber Lager" },
+
+  // ── Stout & Dark ─────────────────────────────────────────────────────────
+  { id: 50, cat: "stout",   brewery: "Verace",          name: "Dublin Extra Coffee Stout",          style: "Irish Extra Stout", desc: "Com café, baunilha e Jameson" },
+  { id: 51, cat: "stout",   brewery: "Vinil",           name: "Stout",                              style: "Stout" },
+  { id: 52, cat: "stout",   brewery: "Prussia Bier",    name: "Uninho da Firma",                    style: "Dry Stout com nitrogênio" },
+  { id: 53, cat: "stout",   brewery: "Stardust",        name: "Russian Imperial Stout",             style: "Russian Imperial Stout" },
+  { id: 54, cat: "stout",   brewery: "Hankzbier",       name: "Cookie da Vovó",                     style: "Russian Imperial Stout" },
+  { id: 55, cat: "stout",   brewery: "Happiness",       name: "Dry Stout",                          style: "Dry Stout" },
+  { id: 56, cat: "stout",   brewery: "FestivalISO",     name: "Imperial Stout",                     style: "Imperial Stout", desc: "Envelhecida em barril de carvalho americano" },
+  { id: 57, cat: "stout",   brewery: "Therezópolis",    name: "Rubine",                             style: "Bock" },
+
+  // ── Sour & Frutada ───────────────────────────────────────────────────────
+  { id: 58, cat: "sour",    brewery: "Verace",          name: "Mamangava Sour",                     style: "Catharina Sour", desc: "Com manga e maracujá" },
+  { id: 59, cat: "sour",    brewery: "Salvador Brewing",name: "Não é homenagem é reconhecimento",   style: "Sour Gose", desc: "Com limão e pepino" },
+  { id: 60, cat: "sour",    brewery: "Seven Hands",     name: "Overhead Sour",                      style: "Triple Sour" },
+  { id: 61, cat: "sour",    brewery: "São Sebastião",   name: "Sour Maracujá e Hibisco",            style: "Fruit Sour" },
+  { id: 62, cat: "sour",    brewery: "Mythic",          name: "Sour Jabuticaba",                    style: "Fruit Sour" },
+  { id: 63, cat: "sour",    brewery: "Naipe Brew",      name: "Belgian Fruit Beer",                 style: "Belgian Fruit Beer" },
+  { id: 64, cat: "sour",    brewery: "Naipe Brew",      name: "Lambic",                             style: "Lambic" },
+  { id: 65, cat: "sour",    brewery: "Pedrosa",         name: "Amora Sour",                         style: "Fruit Sour" },
+  { id: 66, cat: "sour",    brewery: "Piwo",            name: "Maracutaya",                         style: "Catharina Sour", desc: "Com maracujá e pitaya" },
+  { id: 67, cat: "sour",    brewery: "Greenhouse",      name: "Morus Nigra",                        style: "Fruited Sour", desc: "Com amora, maracujá e baunilha" },
+  { id: 68, cat: "sour",    brewery: "Happiness",       name: "Catharina Sour de goiaba",           style: "Catharina Sour" },
+  { id: 69, cat: "sour",    brewery: "Hopmakers",       name: "Sour de maracujá com limão",         style: "Fruit Sour" },
+  { id: 70, cat: "sour",    brewery: "Fathach",         name: "Sour com frutas amarelas",           style: "Fruit Sour" },
+  { id: 71, cat: "sour",    brewery: "Salvador Brewing",name: "Beba cerveja igual mulher",          style: "Barley Wine", desc: "Com coco, cacau e baunilha" },
+
+  // ── Wheat, Belgian & Saison ──────────────────────────────────────────────
+  { id: 72, cat: "wheat",   brewery: "Therezópolis",    name: "Or Blanc",                           style: "Witbier" },
+  { id: 73, cat: "wheat",   brewery: "Uaimii",          name: "Saint Hilaire",                      style: "Bière de Garde" },
+  { id: 74, cat: "wheat",   brewery: "Salvador Brewing",name: "Não é sobre parabenizar",            style: "Dry Hopped Saison" },
+  { id: 75, cat: "wheat",   brewery: "Slod",            name: "Slod Lemon",                         style: "American Wheat" },
+  { id: 76, cat: "wheat",   brewery: "Naipe Brew",      name: "Saison",                             style: "Saison" },
+  { id: 77, cat: "wheat",   brewery: "Piwo",            name: "Águia Branca",                       style: "Piwo Grodziskie" },
+  { id: 78, cat: "wheat",   brewery: "Praya",           name: "Praya Classica",                     style: "Witbier" },
+  { id: 79, cat: "wheat",   brewery: "Eisenbahn",       name: "Weizenbier",                         style: "Weizenbier" },
+
+  // ── Pale Ale, Amber & Especiais ──────────────────────────────────────────
+  { id: 80, cat: "pale",    brewery: "Mythic",          name: "American Pale Ale",                  style: "American Pale Ale" },
+  { id: 81, cat: "pale",    brewery: "PiresCruz",       name: "American Breakfast",                 style: "American Brown Ale", desc: "Com Oreo e Sucrilhos" },
+  { id: 82, cat: "pale",    brewery: "PiresCruz",       name: "Back To London",                     style: "Best Bitter" },
+  { id: 83, cat: "pale",    brewery: "Piwo",            name: "Camélia",                            style: "California Common", desc: "Com café capixaba" },
+  { id: 84, cat: "pale",    brewery: "Piwo",            name: "Faroeste",                           style: "California Common" },
+  { id: 85, cat: "pale",    brewery: "Eisenbahn",       name: "Pale Ale",                           style: "Pale Ale" },
+  { id: 86, cat: "pale",    brewery: "Fathach",         name: "Scottish Ale",                       style: "Scottish Ale" },
+  { id: 87, cat: "pale",    brewery: "Gavioli",         name: "Red Ale",                            style: "Red Ale" },
+
+  // ── Sem Álcool ───────────────────────────────────────────────────────────
+  { id: 88, cat: "na",      brewery: "São Sebastião",   name: "Sour SEM ÁLCOOL",                    style: "Sour", na: true },
+  { id: 89, cat: "na",      brewery: "Sol Zero",        name: "Sol Zero",                           style: "Lager", na: true },
+  { id: 90, cat: "na",      brewery: "Hairo's",         name: "Driver Caramelow",                   style: "Amber Ale", na: true },
+  { id: 91, cat: "na",      brewery: "Fillys Bier",     name: "Alice in Hopland",                   style: "Session IPA", na: true },
+];
+
+const CATEGORIES = [
+  { id: "all",   label: "🍺 Todas" },
+  { id: "ipa",   label: "🌿 IPA & Hoppy" },
+  { id: "lager", label: "🌾 Lager & Pilsen" },
+  { id: "stout", label: "🖤 Stout & Dark" },
+  { id: "sour",  label: "🍋 Sour & Frutada" },
+  { id: "wheat", label: "🌸 Wheat & Belgian" },
+  { id: "pale",  label: "🍂 Pale Ale & Especiais" },
+  { id: "na",    label: "🚫 Sem Álcool" },
+];
+
+const CAT_LABELS = {
+  ipa:   "🌿 IPA & Hoppy",
+  lager: "🌾 Lager & Pilsen",
+  stout: "🖤 Stout & Dark",
+  sour:  "🍋 Sour & Frutada",
+  wheat: "🌸 Wheat & Belgian",
+  pale:  "🍂 Pale Ale & Especiais",
+  na:    "🚫 Sem Álcool",
+};
+
+// ── State ────────────────────────────────────────────────────────────────────
+let state = JSON.parse(localStorage.getItem("confece19") || '{"want":[],"tried":[]}');
+let activeFilter = "all";
+let activeCat = "all";
+let searchQuery = "";
+
+function save() {
+  localStorage.setItem("confece19", JSON.stringify(state));
+}
+
+function toggleWant(id) {
+  const idx = state.want.indexOf(id);
+  if (idx >= 0) state.want.splice(idx, 1);
+  else state.want.push(id);
+  save(); render();
+}
+
+function toggleTried(id) {
+  const idx = state.tried.indexOf(id);
+  if (idx >= 0) state.tried.splice(idx, 1);
+  else { state.tried.push(id); /* auto-remove from want */ }
+  save(); render();
+}
+
+// ── Render ───────────────────────────────────────────────────────────────────
+function getFiltered() {
+  return BEERS.filter(b => {
+    if (activeCat !== "all" && b.cat !== activeCat) return false;
+    if (activeFilter === "want" && !state.want.includes(b.id)) return false;
+    if (activeFilter === "tried" && !state.tried.includes(b.id)) return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      return b.name.toLowerCase().includes(q) ||
+             b.brewery.toLowerCase().includes(q) ||
+             b.style.toLowerCase().includes(q) ||
+             (b.desc || "").toLowerCase().includes(q);
+    }
+    return true;
+  });
+}
+
+function renderCard(b) {
+  const isWant = state.want.includes(b.id);
+  const isTried = state.tried.includes(b.id);
+  return `
+    <div class="beer-card ${isTried ? 'is-tried' : ''} ${isWant ? 'is-want' : ''}" data-id="${b.id}">
+      <div>
+        <div class="beer-name">${b.name}${b.na ? '<span class="sem-alcool-badge">S/Álcool</span>' : ''}</div>
+        <div class="beer-style">${b.style}</div>
+        <div class="beer-brewery">${b.brewery}</div>
+        ${b.desc ? `<div class="beer-desc">${b.desc}</div>` : ''}
+      </div>
+      <div class="beer-actions">
+        <button class="btn-want ${isWant ? 'active' : ''}" onclick="toggleWant(${b.id})">
+          ${isWant ? '⭐' : '☆'} Quero
+        </button>
+        <button class="btn-tried ${isTried ? 'active' : ''}" onclick="toggleTried(${b.id})">
+          ${isTried ? '✅' : '○'} Tomei
+        </button>
+      </div>
+    </div>`;
+}
+
+function render() {
+  // Stats
+  document.getElementById("total-count").textContent = BEERS.length;
+  document.getElementById("want-count").textContent = state.want.length;
+  document.getElementById("tried-count").textContent = state.tried.length;
+
+  const filtered = getFiltered();
+  const list = document.getElementById("beer-list");
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="emoji">🍺</div><p>Nenhuma cerveja encontrada.</p></div>`;
+    return;
+  }
+
+  if (activeCat !== "all") {
+    list.innerHTML = `<div class="grid">${filtered.map(renderCard).join('')}</div>`;
+    return;
+  }
+
+  // Group by category
+  const grouped = {};
+  for (const b of filtered) {
+    if (!grouped[b.cat]) grouped[b.cat] = [];
+    grouped[b.cat].push(b);
+  }
+
+  const catOrder = ["ipa", "lager", "stout", "sour", "wheat", "pale", "na"];
+  let html = "";
+  for (const cat of catOrder) {
+    if (!grouped[cat]) continue;
+    html += `<div class="section-title">${CAT_LABELS[cat]} <span class="count">${grouped[cat].length}</span></div>`;
+    html += `<div class="grid">${grouped[cat].map(renderCard).join('')}</div>`;
+  }
+  list.innerHTML = html;
+}
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+document.addEventListener("DOMContentLoaded", () => {
+  // Category tabs
+  const catTabs = document.getElementById("cat-tabs");
+  CATEGORIES.forEach(c => {
+    const btn = document.createElement("button");
+    btn.className = "cat-btn" + (c.id === "all" ? " active" : "");
+    btn.textContent = c.label;
+    btn.addEventListener("click", () => {
+      activeCat = c.id;
+      catTabs.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+    });
+    catTabs.appendChild(btn);
+  });
+
+  // Filter buttons
+  document.querySelectorAll(".filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeFilter = btn.dataset.filter;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+    });
+  });
+
+  // Search
+  document.getElementById("search").addEventListener("input", e => {
+    searchQuery = e.target.value.trim();
+    render();
+  });
+
+  render();
+});
+</script>
+</body>
+</html>
